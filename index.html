@@ -129,6 +129,21 @@
     ::-webkit-scrollbar-track { background: #09090d; }
     ::-webkit-scrollbar-thumb { background: #3b1720; }
     ::-webkit-scrollbar-thumb:hover { background: #ff1e3c; }
+    body.no-copy {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+    body.no-copy input, body.no-copy textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .game-blurred {
+      filter: blur(18px) brightness(0.35);
+      pointer-events: none;
+      transition: filter 0.08s ease;
+    }
   </style>
 </head>
 <body class="scanlines antialiased selection:bg-[#ff1e3c] selection:text-white">
@@ -179,6 +194,17 @@
 
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ANTI-CHEAT BLUR OVERLAY (LOCAL ONLY, NO SNITCHING) -->
+  <div id="antiCheatBlurOverlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-6 cursor-pointer">
+    <div class="cyber-panel max-w-sm w-full p-6 text-center space-y-3 border-[#fcee0a]">
+      <div class="w-12 h-12 mx-auto bg-[#fcee0a]/15 border border-[#fcee0a] flex items-center justify-center text-[#fcee0a]">
+        <i data-lucide="shield-off" class="w-6 h-6"></i>
+      </div>
+      <div class="font-mono-hud text-xs font-extrabold uppercase tracking-widest text-[#fcee0a]">// PROTEÇÃO DE TELA ATIVA</div>
+      <p class="text-xs text-zinc-300 leading-relaxed">As pistas ficam borradas quando a janela perde o foco. Clique aqui ou volte para a aba para continuar jogando.</p>
+    </div>
+  </div>
 
   <!-- MAIN CONTAINER -->
   <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
@@ -452,6 +478,13 @@
                 <option value="10">+10 CASAS</option>
               </select>
             </div>
+            <div class="bg-[#08080c] p-3 border border-zinc-800 sm:col-span-2 lg:col-span-3">
+              <label for="selectAntiCheat" class="block font-mono-hud text-[10px] font-bold uppercase text-[#fcee0a] mb-1">PROTEÇÃO ANTI-COLA (TRAVA DE CÓPIA + BORRÃO AO SAIR DA ABA)</label>
+              <select id="selectAntiCheat" class="w-full bg-[#13131b] border border-zinc-700 px-2.5 py-2 text-xs font-mono-hud text-white font-bold">
+                <option value="true" selected>ATIVADA (BLOQUEIA CÓPIA + BORRA TELA SEM FOCO)</option>
+                <option value="false">DESATIVADA</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -541,7 +574,7 @@
             </div>
 
             <!-- Skip Card Vote Panel -->
-            <div id="skipVoteBox" class="hidden mb-4 p-3.5 bg-[#1a1506] border-2 border-[#fcee0a] space-y-2.5 animate-in">
+            <div id="skipVoteBox" class="hidden mb-4 p-3.5 bg-[#1a1506] border-2 border-[#fcee0a] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="font-mono-hud text-[11px] font-extrabold uppercase text-[#fcee0a] flex items-center gap-1.5">
                   <i data-lucide="vote" class="w-4 h-4"></i> VOTAÇÃO: PULAR CARTA?
@@ -1034,6 +1067,9 @@
     let botTimer = null;
     let turnTimerInterval = null;
     let secretHiddenLocal = false;
+    let lastRenderedCluesKey = '';
+    let lastAnimatedClueCount = -1;
+    let lastRenderedBoardKey = '';
     let state = createEmptyState();
 
     function defaultSettings() {
@@ -1046,7 +1082,8 @@
         enableTraps: true,
         clueOrder: 'free', // 'free' | 'sequential'
         turnTimerSec: 0,
-        noGuessMediatorBonus: 5
+        noGuessMediatorBonus: 5,
+        antiCheat: true
       };
     }
 
@@ -1152,10 +1189,34 @@
       startRound();
     }
 
+    function updateTurnTimerUI() {
+      const timerEl = document.getElementById('hudTurnTimer');
+      if (!timerEl) return;
+      const cfgNow = state.settings || defaultSettings();
+      const showTimer = state.phase === 'playing' && cfgNow.turnTimerSec > 0 && state.turnPhase !== 'awaiting_mediator';
+      timerEl.classList.toggle('hidden', !showTimer);
+      if (showTimer) {
+        timerEl.textContent = `${state.turnTimeLeft}s`;
+        timerEl.className = `font-mono-hud text-xs font-extrabold px-2 py-1 border shrink-0 ${
+          state.turnTimeLeft <= 10 ? 'bg-[#ff1e3c] border-[#fcee0a] text-white' : 'bg-[#ff1e3c]/20 border-[#ff1e3c] text-[#fcee0a]'
+        }`;
+      }
+    }
+
+    function broadcastTimerTick() {
+      if (state.mode !== 'online' || !Net.isHost) return;
+      Net.clientConns.forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send({ type: 'timer_tick', turnTimeLeft: state.turnTimeLeft }); } catch (e) {}
+        }
+      });
+    }
+
     function resetTurnTimer() {
       clearTurnTimer();
       const limit = (state.settings && state.settings.turnTimerSec) || 0;
       state.turnTimeLeft = limit;
+      updateTurnTimerUI();
       if (limit <= 0 || state.phase !== 'playing') return;
       if (state.mode === 'online' && !Net.isHost) return;
 
@@ -1171,7 +1232,8 @@
           advanceTurnAfterNoCorrect();
           return;
         }
-        syncAndRender();
+        updateTurnTimerUI();
+        broadcastTimerTick();
       }, 1000);
     }
 
@@ -1790,6 +1852,9 @@
             Sound.click();
             showToast(`Conectado à sala ${code}!`, 'success');
             renderAll();
+          } else if (msg.type === 'timer_tick') {
+            state.turnTimeLeft = msg.turnTimeLeft;
+            updateTurnTimerUI();
           } else if (msg.type === 'state') {
             const prevClueCount = state.revealedClues ? state.revealedClues.length : 0;
             const prevPhase = state.phase;
@@ -1927,6 +1992,9 @@
 
     function leaveToHome() {
       cleanupPeer();
+      lastRenderedCluesKey = '';
+      lastAnimatedClueCount = -1;
+      lastRenderedBoardKey = '';
       state = createEmptyState();
       renderAll();
     }
@@ -2069,8 +2137,36 @@
       if (state.phase === 'lobby') renderLobby();
       if (['playing', 'round_over', 'game_over'].includes(state.phase)) renderGame();
 
+      const antiCheatOn = isAntiCheatActive();
+      document.body.classList.toggle('no-copy', antiCheatOn);
+      if (!antiCheatOn) setAntiCheatBlur(false);
+
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
+      }
+    }
+
+    function isAntiCheatActive() {
+      const cfg = state.settings || defaultSettings();
+      return state.phase === 'playing' && cfg.antiCheat !== false;
+    }
+
+    let blurHoldTimer = null;
+    function setAntiCheatBlur(shouldBlur, temporaryMs = 0) {
+      const gameEl = document.getElementById('screenGame');
+      const overlay = document.getElementById('antiCheatBlurOverlay');
+      if (!gameEl || !overlay) return;
+      if (blurHoldTimer) { clearTimeout(blurHoldTimer); blurHoldTimer = null; }
+
+      if (shouldBlur && isAntiCheatActive()) {
+        gameEl.classList.add('game-blurred');
+        overlay.classList.remove('hidden');
+        if (temporaryMs > 0) {
+          blurHoldTimer = setTimeout(() => setAntiCheatBlur(false), temporaryMs);
+        }
+      } else {
+        gameEl.classList.remove('game-blurred');
+        overlay.classList.add('hidden');
       }
     }
 
@@ -2163,6 +2259,7 @@
         document.getElementById('selectEnableTraps').value = String(cfg.enableTraps !== false);
         document.getElementById('selectClueOrder').value = cfg.clueOrder || 'free';
         document.getElementById('selectMediatorBonus').value = String(cfg.noGuessMediatorBonus ?? 5);
+        document.getElementById('selectAntiCheat').value = String(cfg.antiCheat !== false);
       } else {
         // Read-only summary badges for online guests
         const badges = [
@@ -2172,7 +2269,8 @@
           `PULAR: ${cfg.skipVoteMode === 'off' ? 'OFF' : (cfg.skipVoteMode === 'unanimous' ? 'UNÂNIME' : (cfg.skipVoteMode === 'host_only' ? 'SÓ HOST' : 'MAIORIA'))}`,
           `ARMADILHAS: ${cfg.enableTraps !== false ? 'ON' : 'OFF'}`,
           `PISTAS: ${cfg.clueOrder === 'sequential' ? 'SEQUENCIAL' : 'LIVRE'}`,
-          `TEMPO: ${cfg.turnTimerSec > 0 ? cfg.turnTimerSec + 's' : 'LIVRE'}`
+          `TEMPO: ${cfg.turnTimerSec > 0 ? cfg.turnTimerSec + 's' : 'LIVRE'}`,
+          `ANTI-COLA: ${cfg.antiCheat !== false ? 'ON' : 'OFF'}`
         ];
         document.getElementById('lobbyClientRulesBadges').innerHTML = badges
           .map(b => `<span class="font-mono-hud text-[10px] font-bold px-2.5 py-1 bg-[#12121a] border border-zinc-700 text-[#fcee0a]">${escapeHtml(b)}</span>`)
@@ -2261,33 +2359,44 @@
       document.getElementById('hudPotentialPoints').textContent = `ACERTO VALE +${potential} CASAS`;
       document.getElementById('hudRevealedCount').textContent = String(revealedCount);
       document.getElementById('hudMediatorPoints').textContent = `MEDIADOR +${revealedCount}`;
-      renderBoard();
+      const boardKey = `${state.boardSize}:${state.phase}:${state.turnIdx}:${state.mediatorIdx}:${state.players.map(p => p.id + '=' + p.pos).join('|')}`;
+      if (boardKey !== lastRenderedBoardKey) {
+        lastRenderedBoardKey = boardKey;
+        renderBoard();
+      }
 
-      const cluesList = document.getElementById('revealedCluesList');
-      if (revealedCount === 0) {
-        cluesList.innerHTML = '<div class="font-mono-hud text-xs text-zinc-600 py-5 text-center">// NENHUMA PISTA ABERTA. SELECIONE UM NÚMERO [01–20].</div>';
-      } else {
-        cluesList.innerHTML = '';
-        [...state.revealedClues].reverse().forEach((c, idx) => {
-          const isTrap = c.text.includes('[PERCA A VEZ]') || c.text.includes('[VOLTE 1 CASA]');
-          const isBoost = c.text.includes('[AVANCE 1 CASA]');
-          const borderCls = isTrap
-            ? 'bg-[#21090e] border-[#ff1e3c]'
-            : (isBoost ? 'bg-[#091c0c] border-[#39ff14]' : (idx === 0 ? 'bg-[#1a180a] border-[#fcee0a]/70 animate-in' : 'bg-[#0b0b10] border-zinc-800'));
+      const cluesKey = `${state.roundNum}:${state.currentCard ? state.currentCard.id : ''}:${state.revealedClues.map(c => c.num).join(',')}`;
+      if (cluesKey !== lastRenderedCluesKey) {
+        const isNewClue = revealedCount > 0 && (revealedCount !== lastAnimatedClueCount);
+        lastRenderedCluesKey = cluesKey;
+        lastAnimatedClueCount = revealedCount;
+        const cluesList = document.getElementById('revealedCluesList');
+        if (revealedCount === 0) {
+          cluesList.innerHTML = '<div class="font-mono-hud text-xs text-zinc-600 py-5 text-center">// NENHUMA PISTA ABERTA. SELECIONE UM NÚMERO [01–20].</div>';
+        } else {
+          cluesList.innerHTML = '';
+          [...state.revealedClues].reverse().forEach((c, idx) => {
+            const isTrap = c.text.includes('[PERCA A VEZ]') || c.text.includes('[VOLTE 1 CASA]');
+            const isBoost = c.text.includes('[AVANCE 1 CASA]');
+            const animCls = (idx === 0 && isNewClue) ? ' animate-in' : '';
+            const borderCls = isTrap
+              ? `bg-[#21090e] border-[#ff1e3c]${animCls}`
+              : (isBoost ? `bg-[#091c0c] border-[#39ff14]${animCls}` : (idx === 0 ? `bg-[#1a180a] border-[#fcee0a]/70${animCls}` : 'bg-[#0b0b10] border-zinc-800'));
 
-          const item = document.createElement('div');
-          item.className = `p-3 border flex items-start gap-3 ${borderCls}`;
-          item.innerHTML = `
-            <span class="w-8 h-7 bg-[#161622] border border-zinc-700 text-[#fcee0a] font-mono-hud font-extrabold text-xs flex items-center justify-center shrink-0">
-              ${String(c.num).padStart(2, '0')}
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="text-sm text-zinc-100 font-medium leading-snug">${escapeHtml(c.text)}</p>
-              <span class="font-mono-hud text-[10px] text-zinc-500 uppercase">ABERTA POR ${escapeHtml(c.byName)}</span>
-            </div>
-          `;
-          cluesList.appendChild(item);
-        });
+            const item = document.createElement('div');
+            item.className = `p-3 border flex items-start gap-3 ${borderCls}`;
+            item.innerHTML = `
+              <span class="w-8 h-7 bg-[#161622] border border-zinc-700 text-[#fcee0a] font-mono-hud font-extrabold text-xs flex items-center justify-center shrink-0">
+                ${String(c.num).padStart(2, '0')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm text-zinc-100 font-medium leading-snug">${escapeHtml(c.text)}</p>
+                <span class="font-mono-hud text-[10px] text-zinc-500 uppercase">ABERTA POR ${escapeHtml(c.byName)}</span>
+              </div>
+            `;
+            cluesList.appendChild(item);
+          });
+        }
       }
 
       const card = state.currentCard;
@@ -2433,15 +2542,7 @@
         turnText.textContent = 'PARTIDA FINALIZADA!';
       }
 
-      const timerEl = document.getElementById('hudTurnTimer');
-      const showTimer = state.phase === 'playing' && cfgNow.turnTimerSec > 0 && state.turnPhase !== 'awaiting_mediator';
-      timerEl.classList.toggle('hidden', !showTimer);
-      if (showTimer) {
-        timerEl.textContent = `${state.turnTimeLeft}s`;
-        timerEl.className = `font-mono-hud text-xs font-extrabold px-2 py-1 border shrink-0 ${
-          state.turnTimeLeft <= 10 ? 'bg-[#ff1e3c] border-[#fcee0a] text-white animate-pulse' : 'bg-[#ff1e3c]/20 border-[#ff1e3c] text-[#fcee0a]'
-        }`;
-      }
+      updateTurnTimerUI();
 
       const grid = document.getElementById('clueNumberGrid');
       grid.innerHTML = '';
@@ -2722,6 +2823,60 @@
       document.getElementById('selectMediatorBonus').addEventListener('change', e => {
         state.settings.noGuessMediatorBonus = parseInt(e.target.value, 10) || 0;
         syncAndRender();
+      });
+      document.getElementById('selectAntiCheat').addEventListener('change', e => {
+        state.settings.antiCheat = (e.target.value === 'true');
+        syncAndRender();
+      });
+
+      // Local Anti-Cheat: Copy lock + Focus/PrintScreen blur (no snitching)
+      document.getElementById('antiCheatBlurOverlay').addEventListener('click', () => setAntiCheatBlur(false));
+
+      window.addEventListener('blur', () => {
+        if (isAntiCheatActive()) setAntiCheatBlur(true);
+      });
+      window.addEventListener('focus', () => {
+        setAntiCheatBlur(false);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && isAntiCheatActive()) {
+          setAntiCheatBlur(true);
+        } else if (!document.hidden) {
+          setAntiCheatBlur(false);
+        }
+      });
+
+      document.addEventListener('contextmenu', e => {
+        if (!isAntiCheatActive()) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+      });
+
+      document.addEventListener('copy', e => {
+        if (!isAntiCheatActive()) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault();
+        showToast('Cópia bloqueada durante a rodada.', 'warn');
+      });
+
+      document.addEventListener('keydown', e => {
+        if (!isAntiCheatActive()) return;
+        const inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+        const key = (e.key || '').toLowerCase();
+
+        if (e.key === 'PrintScreen') {
+          e.preventDefault();
+          setAntiCheatBlur(true, 1800);
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && ['s', 'u', 'p'].includes(key)) {
+          e.preventDefault();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && key === 'c' && !inInput) {
+          e.preventDefault();
+          showToast('Cópia bloqueada durante a rodada.', 'warn');
+        }
       });
 
       // Individual Card Picker Modal
