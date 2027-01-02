@@ -244,6 +244,27 @@
         </div>
       </div>
 
+      <!-- Rejoin Active Match Banner (if user accidentally closed/refreshed tab) -->
+      <div id="rejoinBanner" class="hidden cyber-panel-sm p-4 border-2 border-[#39ff14] bg-[#0a180d] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 bg-[#39ff14]/20 border border-[#39ff14] flex items-center justify-center text-[#39ff14] shrink-0">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-mono-hud text-xs font-extrabold uppercase text-[#39ff14]">PARTIDA EM ANDAMENTO DETECTADA</div>
+            <div id="rejoinBannerText" class="text-xs text-zinc-300 truncate">Voltar para a sala ----</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+          <button id="btnRejoinSession" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#39ff14] hover:bg-[#5cff3b] text-[#050507] font-extrabold text-xs cyber-btn">
+            Voltar à Partida
+          </button>
+          <button id="btnDismissRejoin" type="button" class="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white font-mono-hud text-xs font-bold">
+            Descartar
+          </button>
+        </div>
+      </div>
+
       <!-- Operative Identity Setup -->
       <div class="cyber-panel-sm p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
         <div class="flex-1">
@@ -371,7 +392,7 @@
 
         <div>
           <div class="flex items-center justify-between mb-2.5 font-mono-hud">
-            <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400">OPERADORES (<span id="lobbyPlayerCount" class="text-[#fcee0a]">0</span>/6)</h3>
+            <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400">JOGADORES (<span id="lobbyPlayerCount" class="text-[#fcee0a]">0</span>/12)</h3>
             <span class="text-[11px] text-zinc-500">MÍNIMO 2</span>
           </div>
           <div id="lobbyPlayerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
@@ -526,7 +547,7 @@
     <section id="screenGame" class="hidden space-y-4 animate-in">
 
       <!-- TOP STATUS STRIP -->
-      <div id="playerStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      <div id="playerStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5"></div>
 
       <!-- MAIN 2-COLUMN GAME AREA -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -618,6 +639,27 @@
               <div id="skipVoteStatusMsg" class="hidden font-mono-hud text-[11px] text-center text-zinc-400"></div>
             </div>
 
+            <!-- Kick Player Vote Panel -->
+            <div id="kickVoteBox" class="hidden mb-4 p-3.5 bg-[#1a0a0d] border-2 border-[#ff1e3c] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-mono-hud text-[11px] font-extrabold uppercase text-[#ff1e3c] flex items-center gap-1.5">
+                  <i data-lucide="user-x" class="w-4 h-4"></i> VOTAÇÃO: EXPULSAR JOGADOR?
+                </div>
+                <span id="kickVoteCounter" class="font-mono-hud text-[11px] font-bold text-white">SIM 0 / 0</span>
+              </div>
+              <div id="kickVoteSubtitle" class="text-xs text-zinc-300"></div>
+              <div id="kickVoteRoster" class="flex flex-wrap gap-1.5"></div>
+              <div id="kickVoteActions" class="grid grid-cols-2 gap-2 pt-1">
+                <button id="btnVoteKickYes" type="button" class="py-2 px-3 bg-[#ff1e3c] hover:bg-[#ff334e] text-white font-extrabold text-xs cyber-btn">
+                  Sim, Expulsar
+                </button>
+                <button id="btnVoteKickNo" type="button" class="py-2 px-3 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-bold text-xs cyber-btn">
+                  Não, Manter
+                </button>
+              </div>
+              <div id="kickVoteStatusMsg" class="hidden font-mono-hud text-[11px] text-center text-zinc-400"></div>
+            </div>
+
             <!-- Secret Answer Box (Mediator only) -->
             <div id="mediatorSecretBox" class="hidden mb-4 p-3.5 bg-[#06060a] border border-[#ff1e3c]/60">
               <div class="flex items-center justify-between gap-2">
@@ -630,6 +672,15 @@
               </div>
               <div id="secretAnswerText" class="mt-1.5 text-xl font-extrabold text-[#fcee0a] tracking-wide uppercase">???</div>
               <div id="secretAliasesText" class="font-mono-hud text-[10px] text-zinc-400 mt-1"></div>
+              <div id="mediatorAllCluesWrap" class="mt-3 pt-3 border-t border-zinc-800">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="font-mono-hud text-[10px] font-bold uppercase tracking-wider text-[#00f0ff]">TODAS AS 20 DICAS DA CARTA</span>
+                  <button id="btnToggleMediatorClues" type="button" class="font-mono-hud text-[10px] font-bold px-2 py-0.5 bg-[#00f0ff]/15 hover:bg-[#00f0ff] text-[#00f0ff] hover:text-[#050507] transition uppercase">
+                    Recolher
+                  </button>
+                </div>
+                <div id="mediatorAllCluesList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
             </div>
 
             <!-- Active Turn Banner -->
@@ -694,6 +745,32 @@
                 <div id="roundOverAnswer" class="text-2xl font-extrabold text-[#fcee0a] uppercase">—</div>
                 <div id="roundOverDetails" class="text-xs text-zinc-300 pt-1"></div>
               </div>
+              <!-- Annul Correct Answer Vote Panel -->
+              <div id="annulVoteBox" class="hidden p-3.5 bg-[#1a1006] border-2 border-[#ff6b00] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-mono-hud text-[11px] font-extrabold uppercase text-[#ff6b00] flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> VOTAÇÃO: ANULAR ACERTO?
+                  </div>
+                  <span id="annulVoteCounter" class="font-mono-hud text-[11px] font-bold text-white">SIM 0 / 0</span>
+                </div>
+                <div id="annulVoteSubtitle" class="text-xs text-zinc-300"></div>
+                <div id="annulVoteRoster" class="flex flex-wrap gap-1.5"></div>
+                <div id="annulVoteActions" class="grid grid-cols-2 gap-2 pt-1">
+                  <button id="btnVoteAnnulYes" type="button" class="py-2 px-3 bg-[#ff6b00] hover:bg-[#ff8533] text-[#050507] font-extrabold text-xs cyber-btn">
+                    Sim, Anular
+                  </button>
+                  <button id="btnVoteAnnulNo" type="button" class="py-2 px-3 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-bold text-xs cyber-btn">
+                    Não, Manter
+                  </button>
+                </div>
+                <div id="annulVoteLocalActions" class="hidden space-y-1.5 pt-1"></div>
+                <div id="annulVoteStatusMsg" class="hidden font-mono-hud text-[11px] text-center text-zinc-400"></div>
+              </div>
+
+              <button id="btnStartAnnulVote" type="button" class="hidden w-full py-2 bg-[#16100a] hover:bg-[#ff6b00] border border-[#ff6b00]/70 text-[#ff6b00] hover:text-[#050507] font-mono-hud font-bold text-xs uppercase transition flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Votar para Anular Acerto
+              </button>
+
               <button id="btnNextRound" type="button" class="w-full py-3 bg-[#ff1e3c] hover:bg-[#ff334e] text-white font-extrabold text-sm cyber-btn flex items-center justify-center gap-2">
                 <i data-lucide="arrow-right" class="w-4 h-4"></i> Próxima Rodada
               </button>
@@ -1278,13 +1355,20 @@
     // =========================================================================
     // 3. CONSTANTS, COLORS & MATCHING
     // =========================================================================
+    const MAX_PLAYERS = 12;
     const PAWN_COLORS = [
       { id: 'crimson', hex: '#ff1e3c', name: 'Carmesim' },
       { id: 'yellow', hex: '#fcee0a', name: 'Cyber Amarelo' },
       { id: 'cyan', hex: '#00f0ff', name: 'Ciano Tático' },
       { id: 'toxic', hex: '#39ff14', name: 'Verde Tóxico' },
       { id: 'orange', hex: '#ff6b00', name: 'Laranja Hellfire' },
-      { id: 'magenta', hex: '#ff00a0', name: 'Neon Magenta' }
+      { id: 'magenta', hex: '#ff00a0', name: 'Neon Magenta' },
+      { id: 'purple', hex: '#a855f7', name: 'Roxo Plasma' },
+      { id: 'cobalt', hex: '#3b82f6', name: 'Azul Cobalto' },
+      { id: 'teal', hex: '#14b8a6', name: 'Turquesa' },
+      { id: 'rose', hex: '#f43f5e', name: 'Rosa Laser' },
+      { id: 'lime', hex: '#84cc16', name: 'Lima Ácido' },
+      { id: 'silver', hex: '#e2e8f0', name: 'Prata Titânio' }
     ];
 
     const CATEGORY_STYLES = {
@@ -1294,7 +1378,7 @@
       'Ano':    { badge: 'bg-[#ff00a0]/15 text-[#ff00a0] border-[#ff00a0]/50', label: 'ANO' }
     };
 
-    const BOT_NAMES = ['UNIT-01', 'VEX-99', 'KRAKEN', 'NEXUS', 'REAPER'];
+    const BOT_NAMES = ['UNIT-01', 'VEX-99', 'KRAKEN', 'NEXUS', 'REAPER', 'SPECTRE', 'VORTEX', 'CYPHER', 'HYDRA', 'PULSE', 'RONIN'];
     const BOT_WRONG_GUESSES = {
       'Pessoa': ['Leonardo da Vinci', 'Nikola Tesla', 'Julio Cesar', 'Isaac Newton', 'Miyazaki', 'Napoleao', 'Socrates'],
       'Lugar': ['Babilonia', 'Groenlandia', 'Deserto do Saara', 'Kilimanjaro', 'Atenas', 'Canal de Suez', 'Alasca'],
@@ -1431,7 +1515,6 @@
       const ans = String(card.answer || '').trim();
       const words = ans.split(/\s+/).filter(Boolean);
       const lettersOnly = ans.replace(/[^a-zA-ZÀ-ÿ0-9]/g, '');
-      const diffLabels = { normal: 'NORMAL', dificil: 'DIFÍCIL', extremo: 'EXTREMO' };
 
       if (card.category === 'Ano' && /^\d{4}$/.test(ans)) {
         const yr = parseInt(ans, 10);
@@ -1439,18 +1522,21 @@
         const decade = Math.floor((yr % 100) / 10) * 10;
         const digitSum = ans.split('').reduce((acc, d) => acc + parseInt(d, 10), 0);
         const isLeap = (yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0));
-        extras.push(`Telemetria temporal: a soma dos 4 dígitos deste ano é exatamente ${digitSum}.`);
-        extras.push(`Radar cronológico: este ano é ${yr % 2 === 0 ? 'par' : 'ímpar'} e pertence à década de ${decade < 10 ? '0' + decade : decade}.`);
-        extras.push(`Análise de calendário: este ano ${isLeap ? 'foi um ano bissexto (366 dias)' : 'teve 365 dias (não bissexto)'} no século ${century}.`);
-        extras.push(`Filtro de era: aconteceu ${yr < 1900 ? 'antes do século XX' : (yr < 2000 ? 'durante o século XX' : 'já no século XXI')}.`);
+        extras.push(`A soma dos 4 dígitos deste ano é exatamente ${digitSum}.`);
+        extras.push(`Este ano é ${yr % 2 === 0 ? 'par' : 'ímpar'} e pertence à década de ${decade < 10 ? '0' + decade : decade}.`);
+        extras.push(`Este ano ${isLeap ? 'foi bissexto (366 dias)' : 'teve 365 dias (não bissexto)'} no século ${century}.`);
+        extras.push(`Aconteceu ${yr < 1900 ? 'antes do século XX' : (yr < 2000 ? 'durante o século XX' : 'já no século XXI')}.`);
       } else {
-        extras.push(`Escaneamento lexical: a resposta oficial tem exatamente ${lettersOnly.length} letras (sem contar espaços).`);
-        extras.push(`Estrutura do alvo: o nome oficial é formado por ${words.length === 1 ? 'uma única palavra' : words.length + ' palavras'}.`);
+        extras.push(`A resposta oficial tem exatamente ${lettersOnly.length} letras (sem contar espaços).`);
+        extras.push(`O nome oficial é formado por ${words.length === 1 ? 'uma única palavra' : words.length + ' palavras'}.`);
         const hasAccent = /[À-ÿçÇ]/.test(ans);
-        extras.push(`Análise ortográfica: a grafia oficial em português ${hasAccent ? 'possui acento gráfico ou cedilha' : 'não possui acentos gráficos'}.`);
+        extras.push(`A grafia oficial em português ${hasAccent ? 'possui acento gráfico ou cedilha' : 'não possui acentos gráficos'}.`);
         const vowels = (ans.match(/[aeiouáéíóúâêîôûãõAEIOUÁÉÍÓÚÂÊÎÔÛÃÕ]/g) || []).length;
-        extras.push(`Telemetria de caracteres: o nome oficial contém exatamente ${vowels} vogais.`);
-        extras.push(`Classificação do dossiê: alvo nível ${diffLabels[card.difficulty] || 'DIFÍCIL'} na categoria ${card.category.toUpperCase()}.`);
+        extras.push(`O nome oficial contém exatamente ${vowels} vogais.`);
+        const firstChar = lettersOnly.charAt(0).toUpperCase();
+        if (firstChar) {
+          extras.push(`A primeira letra da resposta oficial é "${firstChar}".`);
+        }
       }
       return extras;
     }
@@ -1533,6 +1619,56 @@
     let autoNextTimerInterval = null;
     let autoNextDeadline = 0;
     let secretHiddenLocal = false;
+    let mediatorCluesExpanded = true;
+    let intentionalDisconnect = false;
+    let migrationInProgress = false;
+    const SESSION_KEY = 'raiox_active_session';
+
+    function saveActiveSession() {
+      if (state.mode !== 'online' || !state.roomCode || !Net.myPlayerId) return;
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          roomCode: state.roomCode,
+          playerId: Net.myPlayerId,
+          name: myProfile.name,
+          color: myProfile.color,
+          hostEpoch: state.hostEpoch || 0,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function loadActiveSession() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (!raw || !raw.roomCode) return null;
+        if (Date.now() - (raw.savedAt || 0) > 3 * 60 * 60 * 1000) {
+          clearActiveSession();
+          return null;
+        }
+        return raw;
+      } catch (e) { return null; }
+    }
+
+    function clearActiveSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
+    function renderRejoinBanner() {
+      const box = document.getElementById('rejoinBanner');
+      if (!box) return;
+      const sess = loadActiveSession();
+      if (state.phase === 'home' && sess && sess.roomCode) {
+        box.classList.remove('hidden');
+        document.getElementById('rejoinBannerText').textContent = `Sala ${sess.roomCode} como ${sess.name || 'JOGADOR'} — clique para reconectar direto.`;
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function hostPeerIdFor(code, epoch = 0) {
+      return epoch > 0 ? `raiox-room-${code}-h${epoch}` : `raiox-room-${code}`;
+    }
     let lastRenderedCluesKey = '';
     let lastAnimatedClueCount = -1;
     let lastRenderedBoardKey = '';
@@ -1560,6 +1696,7 @@
         mode: 'solo',
         phase: 'home',
         roomCode: null,
+        hostEpoch: 0,
         boardSize: 50,
         settings: defaultSettings(),
         players: [],
@@ -1577,6 +1714,9 @@
         winnerId: null,
         skipVote: null,
         skipProposedBy: [],
+        annulVote: null,
+        roundSnapshot: null,
+        kickVote: null,
         log: []
       };
     }
@@ -1804,6 +1944,8 @@
       state.roundSummary = null;
       state.skipVote = null;
       state.skipProposedBy = [];
+      state.annulVote = null;
+      state.roundSnapshot = null;
       state.turnIdx = nextInvestigatorIdx(state.mediatorIdx);
       state.turnPhase = 'pick_clue';
       secretHiddenLocal = (state.mode === 'local');
@@ -1922,6 +2064,14 @@
 
     function resolveCorrectGuess(winner) {
       clearTurnTimer();
+      state.roundSnapshot = {
+        positions: state.players.map(p => ({ id: p.id, pos: p.pos })),
+        turnIdx: state.turnIdx,
+        mediatorIdx: state.mediatorIdx,
+        winnerId: winner.id
+      };
+      state.annulVote = null;
+
       const cluesUsed = state.revealedClues.length;
       const winnerGain = Math.max(1, 20 - cluesUsed);
       const mediator = state.players[state.mediatorIdx];
@@ -2091,6 +2241,277 @@
       });
     }
 
+    // --- VOTE TO ANNUL CORRECT ANSWER ---
+    function handleStartAnnulVote(playerId) {
+      if (state.phase !== 'round_over' || !state.roundSummary || !state.roundSummary.winnerId || !state.roundSnapshot) return;
+      if (state.annulVote) return;
+      const initiator = state.players.find(p => p.id === playerId) || state.players[0];
+      if (!initiator) return;
+
+      clearAutoNextTimer();
+      const totalVoters = state.players.length;
+      const required = Math.floor(totalVoters / 2) + 1;
+
+      state.annulVote = {
+        startedBy: initiator.id,
+        startedByName: initiator.name,
+        votes: { [initiator.id]: 'yes' },
+        required,
+        totalVoters
+      };
+
+      Sound.click();
+      addLog(`${initiator.name} abriu votação para ANULAR o acerto (precisa de ${required}/${totalVoters}).`, 'warn');
+      checkAnnulVoteResolution();
+      if (state.annulVote) {
+        syncAndRender();
+        scheduleBotAnnulVotes();
+      }
+    }
+
+    function handleCastAnnulVote(playerId, choice) {
+      if (state.phase !== 'round_over' || !state.annulVote) return;
+      const voter = state.players.find(p => p.id === playerId);
+      if (!voter || state.annulVote.votes[playerId]) return;
+      state.annulVote.votes[playerId] = (choice === 'yes') ? 'yes' : 'no';
+      Sound.click();
+      checkAnnulVoteResolution();
+      syncAndRender();
+    }
+
+    function checkAnnulVoteResolution() {
+      if (!state.annulVote) return;
+      const vals = Object.values(state.annulVote.votes);
+      const yesCount = vals.filter(v => v === 'yes').length;
+      const noCount = vals.filter(v => v === 'no').length;
+      const { required, totalVoters } = state.annulVote;
+
+      if (yesCount >= required) {
+        const snap = state.roundSnapshot;
+        if (snap && Array.isArray(snap.positions)) {
+          snap.positions.forEach(item => {
+            const p = state.players.find(pl => pl.id === item.id);
+            if (p) p.pos = item.pos;
+          });
+        }
+        state.annulVote = null;
+        state.roundSnapshot = null;
+        state.roundSummary = null;
+        state.pendingGuess = null;
+        state.phase = 'playing';
+        Sound.wrong();
+        addLog(`ACERTO ANULADO POR VOTAÇÃO (${yesCount}/${totalVoters})! Pontos revertidos e a rodada continua.`, 'warn');
+        advanceTurnAfterNoCorrect();
+        return;
+      }
+
+      const maxPossibleYes = yesCount + (totalVoters - vals.length);
+      if (maxPossibleYes < required) {
+        state.annulVote = null;
+        addLog(`Votação para anular acerto rejeitada (${yesCount} SIM / ${noCount} NÃO).`, 'info');
+        syncAndRender();
+        startAutoNextRoundTimer();
+      }
+    }
+
+    function scheduleBotAnnulVotes() {
+      if (!state.annulVote || state.phase !== 'round_over') return;
+      const bots = state.players.filter(p => p.isBot && !state.annulVote.votes[p.id]);
+      bots.forEach((bot, idx) => {
+        setTimeout(() => {
+          if (!state.annulVote || state.phase !== 'round_over' || state.annulVote.votes[bot.id]) return;
+          handleCastAnnulVote(bot.id, Math.random() < 0.65 ? 'yes' : 'no');
+        }, 600 + idx * 350);
+      });
+    }
+
+    // --- KICK PLAYER (HOST OR VOTE) & SAFE CONTINUATION ---
+    function handleKickPlayer(senderId, targetId) {
+      const sender = state.players.find(p => p.id === senderId);
+      if (state.mode === 'online' && (!sender || !sender.isHost)) return;
+      if (senderId === targetId) return;
+      removePlayerFromMatch(targetId, 'Você foi expulso da sala pelo anfitrião.');
+    }
+
+    function handleStartKickVote(senderId, targetId) {
+      if (state.kickVote) return;
+      if (senderId === targetId) return;
+      const initiator = state.players.find(p => p.id === senderId);
+      const target = state.players.find(p => p.id === targetId);
+      if (!initiator || !target) return;
+
+      const eligible = state.players.filter(p => p.id !== targetId);
+      const totalVoters = eligible.length;
+      const required = Math.floor(totalVoters / 2) + 1;
+
+      state.kickVote = {
+        targetId: target.id,
+        targetName: target.name,
+        startedBy: initiator.id,
+        startedByName: initiator.name,
+        votes: { [initiator.id]: 'yes' },
+        required,
+        totalVoters
+      };
+      Sound.click();
+      addLog(`${initiator.name} abriu votação para EXPULSAR ${target.name} (precisa de ${required}/${totalVoters}).`, 'warn');
+      checkKickVoteResolution();
+      if (state.kickVote) {
+        syncAndRender();
+      }
+    }
+
+    function handleCastKickVote(senderId, choice) {
+      if (!state.kickVote) return;
+      if (senderId === state.kickVote.targetId) return;
+      if (state.kickVote.votes[senderId]) return;
+      state.kickVote.votes[senderId] = (choice === 'yes') ? 'yes' : 'no';
+      Sound.click();
+      checkKickVoteResolution();
+      syncAndRender();
+    }
+
+    function checkKickVoteResolution() {
+      if (!state.kickVote) return;
+      const vals = Object.values(state.kickVote.votes);
+      const yesCount = vals.filter(v => v === 'yes').length;
+      const noCount = vals.filter(v => v === 'no').length;
+      const { required, totalVoters, targetId, targetName } = state.kickVote;
+
+      if (yesCount >= required) {
+        state.kickVote = null;
+        addLog(`Votação aprovada (${yesCount}/${totalVoters}): ${targetName} foi expulso da sala.`, 'warn');
+        removePlayerFromMatch(targetId, 'Você foi expulso da sala por votação.');
+        return;
+      }
+
+      const maxPossibleYes = yesCount + (totalVoters - vals.length);
+      if (maxPossibleYes < required) {
+        state.kickVote = null;
+        addLog(`Votação para expulsar ${targetName} rejeitada (${yesCount} SIM / ${noCount} NÃO).`, 'info');
+      }
+    }
+
+    function removePlayerFromMatch(targetId, kickMsg = 'Você foi removido da sala.') {
+      const targetIdx = state.players.findIndex(p => p.id === targetId);
+      if (targetIdx === -1) return;
+      const target = state.players[targetIdx];
+
+      // Notify and close connection if online
+      if (state.mode === 'online' && Net.isHost) {
+        const conn = Net.clientConns.get(targetId);
+        if (conn) {
+          try { conn.send({ type: 'kicked', message: kickMsg }); } catch (e) {}
+          setTimeout(() => { try { conn.close(); } catch (e) {} }, 150);
+          Net.clientConns.delete(targetId);
+        }
+      }
+
+      const oldMedId = state.players[state.mediatorIdx] ? state.players[state.mediatorIdx].id : null;
+      const oldTurnId = state.players[state.turnIdx] ? state.players[state.turnIdx].id : null;
+      const wasMediator = (oldMedId === targetId);
+      const wasTurn = (oldTurnId === targetId);
+
+      state.players.splice(targetIdx, 1);
+
+      // Clean up pending votes
+      if (state.kickVote && state.kickVote.targetId === targetId) state.kickVote = null;
+      if (state.skipVote && state.skipVote.votes) delete state.skipVote.votes[targetId];
+      if (state.annulVote && state.annulVote.votes) delete state.annulVote.votes[targetId];
+
+      addLog(`${target.name} saiu da partida.`, 'warn');
+
+      if (state.phase === 'lobby') {
+        syncAndRender();
+        return;
+      }
+
+      if (state.players.length < 2) {
+        clearTurnTimer();
+        clearAutoNextTimer();
+        if (state.players.length === 1) {
+          finishGame(state.players[0]);
+        } else {
+          leaveToHome(true);
+        }
+        return;
+      }
+
+      if (wasMediator) {
+        state.mediatorIdx = targetIdx % state.players.length;
+        addLog(`Como ${target.name} era o Mediador, uma nova rodada começou automaticamente.`, 'accent');
+        startRound();
+        return;
+      }
+
+      state.mediatorIdx = Math.max(0, state.players.findIndex(p => p.id === oldMedId));
+
+      if (state.phase === 'playing') {
+        if (wasTurn) {
+          state.turnIdx = nextInvestigatorIdx((targetIdx - 1 + state.players.length) % state.players.length);
+          state.turnPhase = 'pick_clue';
+          state.pendingGuess = null;
+          resetTurnTimer();
+          syncAndRender();
+          scheduleBotIfNeeded();
+          return;
+        } else {
+          state.turnIdx = Math.max(0, state.players.findIndex(p => p.id === oldTurnId));
+        }
+      }
+
+      syncAndRender();
+    }
+
+    // --- MANUAL HOST TRANSFER ---
+    function handleTransferHost(senderId, targetId) {
+      if (state.mode !== 'online' || !Net.isHost) return;
+      const target = state.players.find(p => p.id === targetId && !p.isBot && p.connected !== false);
+      if (!target || target.id === Net.myPlayerId) {
+        showToast('Selecione um jogador humano conectado para assumir o Host.', 'warn');
+        return;
+      }
+
+      const newEpoch = (state.hostEpoch || 0) + 1;
+      state.hostEpoch = newEpoch;
+      state.players.forEach(p => { p.isHost = (p.id === target.id); });
+      addLog(`${target.name} assumiu o comando da sala!`, 'accent');
+
+      const fullStateCopy = JSON.parse(JSON.stringify(state));
+      const roomCode = state.roomCode;
+      const myId = Net.myPlayerId;
+
+      // Tell every client to migrate to new host
+      Net.clientConns.forEach((conn, pid) => {
+        if (conn && conn.open) {
+          try {
+            conn.send({
+              type: 'migrate_host',
+              newHostId: target.id,
+              newEpoch,
+              state: pid === target.id ? fullStateCopy : sanitizeStateForPlayer(pid)
+            });
+          } catch (e) {}
+        }
+      });
+
+      migrationInProgress = true;
+      clearTurnTimer();
+      clearAutoNextTimer();
+      showToast(`Transferindo comando da sala para ${target.name}...`, 'info');
+
+      setTimeout(() => {
+        cleanupPeer();
+        state = sanitizeStateForPlayer(myId);
+        state.hostEpoch = newEpoch;
+        Net.roomCode = roomCode;
+        Net.isHost = false;
+        Net.myPlayerId = myId;
+        saveActiveSession();
+        connectToMigratedHost(roomCode, newEpoch, 1);
+      }, 350);
+    }
+
     function finishGame(champion) {
       clearBotTimer();
       clearTurnTimer();
@@ -2220,7 +2641,7 @@
             senderId = state.players[state.mediatorIdx] ? state.players[state.mediatorIdx].id : Net.myPlayerId;
           } else if (action === 'pick_clue' || action === 'submit_guess' || action === 'pass_turn' || action === 'start_skip_vote') {
             senderId = state.players[state.turnIdx] ? state.players[state.turnIdx].id : Net.myPlayerId;
-          } else if (action === 'cast_skip_vote' && payload && payload.voterId) {
+          } else if ((action === 'cast_skip_vote' || action === 'cast_annul_vote') && payload && payload.voterId) {
             senderId = payload.voterId;
           }
         }
@@ -2244,7 +2665,94 @@
         case 'play_again': startMatch(); break;
         case 'start_skip_vote': handleStartSkipVote(senderId); break;
         case 'cast_skip_vote': handleCastSkipVote(senderId, payload.choice); break;
+        case 'start_annul_vote': handleStartAnnulVote(senderId); break;
+        case 'cast_annul_vote': handleCastAnnulVote(senderId, payload.choice); break;
+        case 'kick_player': handleKickPlayer(senderId, payload.targetId); break;
+        case 'start_kick_vote': handleStartKickVote(senderId, payload.targetId); break;
+        case 'cast_kick_vote': handleCastKickVote(senderId, payload.choice); break;
+        case 'transfer_host': handleTransferHost(senderId, payload.targetId); break;
       }
+    }
+
+    function bindHostPeerHandlers(peer, code) {
+      peer.on('connection', conn => {
+        conn.on('data', msg => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'join') {
+            const cleanName = (msg.name || 'JOGADOR').slice(0, 16).toUpperCase();
+            // Check if this player is reconnecting by saved playerId or disconnected matching name
+            let existing = null;
+            if (msg.rejoinPlayerId) {
+              existing = state.players.find(p => p.id === msg.rejoinPlayerId && !p.isBot);
+            }
+            if (!existing) {
+              existing = state.players.find(p => !p.isBot && !p.connected && p.name.toUpperCase() === cleanName);
+            }
+
+            if (existing) {
+              existing.connected = true;
+              conn._playerId = existing.id;
+              Net.clientConns.set(existing.id, conn);
+              conn.send({ type: 'joined', playerId: existing.id, state: sanitizeStateForPlayer(existing.id) });
+              addLog(`${existing.name} voltou para a partida!`, 'success');
+              showToast(`${existing.name} reconectou!`, 'success');
+              syncAndRender();
+              return;
+            }
+
+            if (state.phase !== 'lobby') {
+              conn.send({ type: 'error', message: 'Esta partida já começou! Use o mesmo nome para reconectar se você caiu.' });
+              return;
+            }
+            if (state.players.length >= MAX_PLAYERS) {
+              conn.send({ type: 'error', message: `Sala cheia (${MAX_PLAYERS}/${MAX_PLAYERS}).` });
+              return;
+            }
+            const usedColors = new Set(state.players.map(p => p.color));
+            let color = msg.color || PAWN_COLORS[0].hex;
+            if (usedColors.has(color)) {
+              const free = PAWN_COLORS.find(c => !usedColors.has(c.hex));
+              if (free) color = free.hex;
+            }
+            const pId = conn.peer;
+            state.players.push({
+              id: pId,
+              name: cleanName,
+              color,
+              pos: 0,
+              isBot: false,
+              isHost: false,
+              connected: true
+            });
+            conn._playerId = pId;
+            Net.clientConns.set(pId, conn);
+            Sound.click();
+            showToast(`${cleanName} entrou na sala!`, 'success');
+            conn.send({ type: 'joined', playerId: pId, state: sanitizeStateForPlayer(pId) });
+            syncAndRender();
+          } else if (msg.type === 'action') {
+            const senderId = conn._playerId || conn.peer;
+            executeAction(senderId, msg.action, msg.payload || {});
+          }
+        });
+
+        conn.on('close', () => {
+          const pid = conn._playerId || conn.peer;
+          // Only handle close if this conn is still the active conn for this player
+          if (Net.clientConns.get(pid) !== conn) return;
+          Net.clientConns.delete(pid);
+          const p = state.players.find(pl => pl.id === pid);
+          if (p) {
+            if (state.phase === 'lobby') {
+              state.players = state.players.filter(pl => pl.id !== pid);
+            } else {
+              p.connected = false;
+              addLog(`${p.name} desconectou (pode voltar usando o código ${state.roomCode}).`, 'warn');
+            }
+            syncAndRender();
+          }
+        });
+      });
     }
 
     function createOnlineRoom() {
@@ -2252,16 +2760,19 @@
         showToast('Falha ao iniciar o modo online. Verifique sua internet.', 'error');
         return;
       }
+      intentionalDisconnect = false;
+      migrationInProgress = false;
       cleanupPeer();
       readMyProfileFromHome();
 
       const code = generateRoomCode();
-      const peerId = 'raiox-room-' + code;
+      const peerId = hostPeerIdFor(code, 0);
 
       state = createEmptyState();
       state.mode = 'online';
       state.phase = 'lobby';
       state.roomCode = code;
+      state.hostEpoch = 0;
       state.boardSize = 50;
       state.players = [{
         id: peerId,
@@ -2276,6 +2787,7 @@
       Net.roomCode = code;
       Net.isHost = true;
       Net.myPlayerId = peerId;
+      saveActiveSession();
 
       renderAll();
       setLobbyStatus('CRIANDO SALA...');
@@ -2288,65 +2800,11 @@
       }
 
       Net.peer.on('open', () => {
-        setLobbyStatus(`SALA ${code} ONLINE // ENVIE O CÓDIGO PARA SEUS AMIGOS.`);
+        setLobbyStatus(`SALA ${code} ONLINE — ENVIE O CÓDIGO PARA SEUS AMIGOS.`);
         showToast(`Sala ${code} aberta!`, 'success');
       });
 
-      Net.peer.on('connection', conn => {
-        conn.on('data', msg => {
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'join') {
-            if (state.phase !== 'lobby') {
-              conn.send({ type: 'error', message: 'Esta partida já começou!' });
-              return;
-            }
-            if (state.players.length >= 6) {
-              conn.send({ type: 'error', message: 'Sala cheia (6/6).' });
-              return;
-            }
-            const usedColors = new Set(state.players.map(p => p.color));
-            let color = msg.color || PAWN_COLORS[0].hex;
-            if (usedColors.has(color)) {
-              const free = PAWN_COLORS.find(c => !usedColors.has(c.hex));
-              if (free) color = free.hex;
-            }
-            const pId = conn.peer;
-            const existing = state.players.find(p => p.id === pId);
-            if (!existing) {
-              state.players.push({
-                id: pId,
-                name: (msg.name || 'OPERADOR').slice(0, 16).toUpperCase(),
-                color,
-                pos: 0,
-                isBot: false,
-                isHost: false,
-                connected: true
-              });
-              Sound.click();
-              showToast(`${(msg.name || 'OPERADOR')} entrou na sala!`, 'success');
-            }
-            Net.clientConns.set(pId, conn);
-            conn.send({ type: 'joined', playerId: pId, state: sanitizeStateForPlayer(pId) });
-            syncAndRender();
-          } else if (msg.type === 'action') {
-            executeAction(conn.peer, msg.action, msg.payload || {});
-          }
-        });
-
-        conn.on('close', () => {
-          const p = state.players.find(pl => pl.id === conn.peer);
-          if (p) {
-            if (state.phase === 'lobby') {
-              state.players = state.players.filter(pl => pl.id !== conn.peer);
-            } else {
-              p.connected = false;
-              addLog(`${p.name} perdeu conexão.`, 'warn');
-            }
-            Net.clientConns.delete(conn.peer);
-            syncAndRender();
-          }
-        });
-      });
+      bindHostPeerHandlers(Net.peer, code);
 
       Net.peer.on('error', err => {
         if (err.type === 'unavailable-id') {
@@ -2358,7 +2816,192 @@
       });
     }
 
-    function joinOnlineRoom(rawCode) {
+    function becomeMigratedHost(newEpoch) {
+      const code = state.roomCode;
+      const myId = Net.myPlayerId;
+      cleanupPeer();
+      Net.roomCode = code;
+      Net.isHost = true;
+      Net.myPlayerId = myId;
+      state.hostEpoch = newEpoch;
+      state.players.forEach(p => {
+        p.isHost = (p.id === myId);
+        if (p.id === myId) p.connected = true;
+      });
+      saveActiveSession();
+
+      const hostPeerId = hostPeerIdFor(code, newEpoch);
+      try {
+        Net.peer = new Peer(hostPeerId, { debug: 0 });
+      } catch (e) {
+        showToast('Erro ao assumir host da sala.', 'error');
+        return;
+      }
+
+      Net.peer.on('open', () => {
+        migrationInProgress = false;
+        showToast('Você agora é o novo Host da sala!', 'success');
+        setLobbyStatus(`SALA ${code} ONLINE — VOCÊ É O NOVO HOST.`);
+        // If mid-round and we don't have the secret card (old host was mediator), start a fresh round cleanly
+        if (state.phase === 'playing' && (!state.currentCard || !state.currentCard.answer)) {
+          addLog('Novo Host assumiu: sorteando nova carta para continuar!', 'accent');
+          startRound();
+        } else {
+          if (state.phase === 'playing') resetTurnTimer();
+          if (state.phase === 'round_over') startAutoNextRoundTimer();
+          syncAndRender();
+        }
+      });
+
+      bindHostPeerHandlers(Net.peer, code);
+
+      Net.peer.on('error', err => {
+        migrationInProgress = false;
+        showToast('Erro de conexão no novo host: ' + (err.type || err.message), 'error');
+      });
+    }
+
+    function handleAutomaticHostFailover() {
+      if (intentionalDisconnect || migrationInProgress || state.mode !== 'online' || !state.roomCode) return;
+      const oldHost = state.players.find(p => p.isHost);
+      const candidates = state.players.filter(p => !p.isBot && !p.isHost && p.connected !== false);
+      const fallbackCandidates = state.players.filter(p => !p.isBot && !p.isHost);
+      const nextHost = candidates[0] || fallbackCandidates[0];
+
+      if (!nextHost) {
+        showToast('Conexão encerrada pelo anfitrião.', 'warn');
+        leaveToHome(true);
+        return;
+      }
+
+      migrationInProgress = true;
+      const nextEpoch = (state.hostEpoch || 0) + 1;
+      if (oldHost) {
+        oldHost.isHost = false;
+        oldHost.connected = false;
+      }
+      nextHost.isHost = true;
+      state.hostEpoch = nextEpoch;
+
+      if (nextHost.id === Net.myPlayerId) {
+        addLog(`Host desconectou! ${nextHost.name} assumiu o comando da sala automaticamente.`, 'accent');
+        becomeMigratedHost(nextEpoch);
+      } else {
+        showToast(`Host caiu! Migrando sala para ${nextHost.name}...`, 'warn');
+        connectToMigratedHost(state.roomCode, nextEpoch, 1);
+      }
+    }
+
+    function connectToMigratedHost(code, epoch, attempt = 1) {
+      const myId = Net.myPlayerId;
+      cleanupPeer();
+      Net.roomCode = code;
+      Net.isHost = false;
+      Net.myPlayerId = myId;
+
+      setTimeout(() => {
+        try {
+          Net.peer = new Peer({ debug: 0 });
+        } catch (e) {
+          migrationInProgress = false;
+          leaveToHome(false);
+          return;
+        }
+        Net.peer.on('open', () => {
+          const targetPeerId = hostPeerIdFor(code, epoch);
+          const conn = Net.peer.connect(targetPeerId, { reliable: true });
+          Net.hostConn = conn;
+          bindClientConnHandlers(conn, code, { rejoinPlayerId: myId, hostEpoch: epoch });
+        });
+        Net.peer.on('error', err => {
+          if (err.type === 'peer-unavailable' && attempt < 6) {
+            connectToMigratedHost(code, epoch, attempt + 1);
+          } else {
+            migrationInProgress = false;
+            showToast('Não foi possível reconectar ao novo Host. Você pode tentar voltar pela tela inicial.', 'error');
+            leaveToHome(false);
+          }
+        });
+      }, attempt === 1 ? 950 : 1200);
+    }
+
+    function bindClientConnHandlers(conn, code, opts = {}) {
+      conn.on('open', () => {
+        migrationInProgress = false;
+        setLobbyStatus(`CONECTADO À SALA ${code}.`);
+        conn.send({
+          type: 'join',
+          name: myProfile.name,
+          color: myProfile.color,
+          rejoinPlayerId: opts.rejoinPlayerId || null
+        });
+      });
+
+      conn.on('data', msg => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'error') {
+          showToast(msg.message, 'error');
+          leaveToHome(false);
+          return;
+        }
+        if (msg.type === 'kicked') {
+          intentionalDisconnect = true;
+          clearActiveSession();
+          showToast(msg.message || 'Você foi expulso da sala.', 'error');
+          leaveToHome(true);
+          return;
+        }
+        if (msg.type === 'migrate_host') {
+          migrationInProgress = true;
+          state = msg.state;
+          state.hostEpoch = msg.newEpoch;
+          saveActiveSession();
+          if (msg.newHostId === Net.myPlayerId) {
+            becomeMigratedHost(msg.newEpoch);
+          } else {
+            showToast('Host transferido! Reconectando ao novo anfitrião...', 'info');
+            connectToMigratedHost(code, msg.newEpoch, 1);
+          }
+          return;
+        }
+        if (msg.type === 'joined') {
+          Net.myPlayerId = msg.playerId;
+          state = msg.state;
+          saveActiveSession();
+          Sound.click();
+          showToast(`Conectado à sala ${code}!`, 'success');
+          renderAll();
+        } else if (msg.type === 'timer_tick') {
+          state.turnTimeLeft = msg.turnTimeLeft;
+          updateTurnTimerUI();
+        } else if (msg.type === 'round_next_tick') {
+          state.autoNextLeft = msg.autoNextLeft;
+          updateAutoNextUI();
+        } else if (msg.type === 'state') {
+          const prevClueCount = state.revealedClues ? state.revealedClues.length : 0;
+          const prevPhase = state.phase;
+          state = msg.state;
+          saveActiveSession();
+          if (state.revealedClues && state.revealedClues.length > prevClueCount) Sound.reveal();
+          if (state.phase === 'round_over' && prevPhase === 'playing' && state.roundSummary && state.roundSummary.winnerId) {
+            Sound.correct();
+            fireConfetti(false);
+          }
+          if (state.phase === 'game_over' && prevPhase !== 'game_over') {
+            Sound.win();
+            fireConfetti(true);
+          }
+          renderAll();
+        }
+      });
+
+      conn.on('close', () => {
+        if (intentionalDisconnect || migrationInProgress) return;
+        handleAutomaticHostFailover();
+      });
+    }
+
+    function joinOnlineRoom(rawCode, opts = {}) {
       const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length < 4) {
         showToast('Digite o código de 4 caracteres da sala.', 'warn');
@@ -2368,13 +3011,17 @@
         showToast('PeerJS não carregou.', 'error');
         return;
       }
+      intentionalDisconnect = false;
+      migrationInProgress = false;
       cleanupPeer();
       readMyProfileFromHome();
 
+      const tryEpoch = opts.hostEpoch || 0;
       state = createEmptyState();
       state.mode = 'online';
       state.phase = 'lobby';
       state.roomCode = code;
+      state.hostEpoch = tryEpoch;
 
       Net.roomCode = code;
       Net.isHost = false;
@@ -2390,62 +3037,22 @@
       }
 
       Net.peer.on('open', myId => {
-        Net.myPlayerId = myId;
-        const hostId = 'raiox-room-' + code;
+        Net.myPlayerId = opts.rejoinPlayerId || myId;
+        const hostId = hostPeerIdFor(code, tryEpoch);
         const conn = Net.peer.connect(hostId, { reliable: true });
         Net.hostConn = conn;
-
-        conn.on('open', () => {
-          setLobbyStatus(`CONECTADO À SALA ${code} // AGUARDANDO ANFITRIÃO.`);
-          conn.send({ type: 'join', name: myProfile.name, color: myProfile.color });
-        });
-
-        conn.on('data', msg => {
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'error') {
-            showToast(msg.message, 'error');
-            leaveToHome();
-            return;
-          }
-          if (msg.type === 'joined') {
-            Net.myPlayerId = msg.playerId;
-            state = msg.state;
-            Sound.click();
-            showToast(`Conectado à sala ${code}!`, 'success');
-            renderAll();
-          } else if (msg.type === 'timer_tick') {
-            state.turnTimeLeft = msg.turnTimeLeft;
-            updateTurnTimerUI();
-          } else if (msg.type === 'round_next_tick') {
-            state.autoNextLeft = msg.autoNextLeft;
-            updateAutoNextUI();
-          } else if (msg.type === 'state') {
-            const prevClueCount = state.revealedClues ? state.revealedClues.length : 0;
-            const prevPhase = state.phase;
-            state = msg.state;
-            if (state.revealedClues && state.revealedClues.length > prevClueCount) Sound.reveal();
-            if (state.phase === 'round_over' && prevPhase === 'playing' && state.roundSummary && state.roundSummary.winnerId) {
-              Sound.correct();
-              fireConfetti(false);
-            }
-            if (state.phase === 'game_over' && prevPhase !== 'game_over') {
-              Sound.win();
-              fireConfetti(true);
-            }
-            renderAll();
-          }
-        });
-
-        conn.on('close', () => {
-          showToast('Conexão encerrada pelo anfitrião.', 'warn');
-          leaveToHome();
-        });
+        bindClientConnHandlers(conn, code, opts);
       });
 
       Net.peer.on('error', err => {
         if (err.type === 'peer-unavailable') {
-          showToast(`Sala ${code} não encontrada!`, 'error');
-          leaveToHome();
+          // If trying epoch 0 and host migrated once/twice, probe up to epoch 3 automatically!
+          if (tryEpoch < 3) {
+            joinOnlineRoom(code, { ...opts, hostEpoch: tryEpoch + 1 });
+          } else {
+            showToast(`Sala ${code} não encontrada!`, 'error');
+            leaveToHome(false);
+          }
         } else {
           setLobbyStatus('ERRO DE CONEXÃO: ' + (err.type || err.message));
         }
@@ -2506,8 +3113,8 @@
     function addLocalPlayer(name) {
       const clean = (name || '').trim().slice(0, 16).toUpperCase();
       if (!clean) return;
-      if (state.players.length >= 6) {
-        showToast('Máximo de 6 operadores.', 'warn');
+      if (state.players.length >= MAX_PLAYERS) {
+        showToast(`Máximo de ${MAX_PLAYERS} jogadores.`, 'warn');
         return;
       }
       const used = new Set(state.players.map(p => p.color));
@@ -2526,8 +3133,8 @@
     }
 
     function addBotToLobby() {
-      if (state.players.length >= 6) {
-        showToast('Máximo de 6 operadores.', 'warn');
+      if (state.players.length >= MAX_PLAYERS) {
+        showToast(`Máximo de ${MAX_PLAYERS} jogadores.`, 'warn');
         return;
       }
       const usedColors = new Set(state.players.map(p => p.color));
@@ -2550,11 +3157,13 @@
 
     function removeLobbyPlayer(id) {
       if (state.players.length <= 1) return;
-      state.players = state.players.filter(p => p.id !== id);
-      syncAndRender();
+      removePlayerFromMatch(id, 'Você foi removido do lobby pelo anfitrião.');
     }
 
-    function leaveToHome() {
+    function leaveToHome(clearSess = false) {
+      intentionalDisconnect = true;
+      migrationInProgress = false;
+      if (clearSess) clearActiveSession();
       clearAutoNextTimer();
       cleanupPeer();
       lastRenderedCluesKey = '';
@@ -2562,6 +3171,7 @@
       lastRenderedBoardKey = '';
       state = createEmptyState();
       renderAll();
+      renderRejoinBanner();
     }
 
     // =========================================================================
@@ -2661,11 +3271,17 @@
         if (!pt) return;
         const offsets = [
           { dx: 0, dy: -22 },
-          { dx: -17, dy: -15 },
-          { dx: 17, dy: -15 },
-          { dx: -17, dy: 15 },
-          { dx: 17, dy: 15 },
-          { dx: 0, dy: 22 }
+          { dx: -18, dy: -15 },
+          { dx: 18, dy: -15 },
+          { dx: -18, dy: 15 },
+          { dx: 18, dy: 15 },
+          { dx: 0, dy: 22 },
+          { dx: -28, dy: 0 },
+          { dx: 28, dy: 0 },
+          { dx: -14, dy: -28 },
+          { dx: 14, dy: -28 },
+          { dx: -14, dy: 28 },
+          { dx: 14, dy: 28 }
         ];
 
         group.forEach((item, k) => {
@@ -2675,7 +3291,7 @@
           const isTurn = (state.phase === 'playing' && item.idx === state.turnIdx);
           const isMed = (state.phase === 'playing' && item.idx === state.mediatorIdx);
           const initials = item.player.name.slice(0, 2).toUpperCase();
-          const darkText = (item.player.color === '#fcee0a' || item.player.color === '#39ff14' || item.player.color === '#00f0ff');
+          const darkText = ['#fcee0a', '#39ff14', '#00f0ff', '#84cc16', '#e2e8f0'].includes(item.player.color);
 
           html += `
             <g class="pawn-group" transform="translate(${px}, ${py})">
@@ -2864,7 +3480,8 @@
 
       state.players.forEach(p => {
         const canRemove = (!isOnline || Net.isHost) && !p.isHost;
-        const darkText = (p.color === '#fcee0a' || p.color === '#39ff14' || p.color === '#00f0ff');
+        const canTransfer = isOnline && Net.isHost && !p.isHost && !p.isBot && p.connected !== false;
+        const darkText = ['#fcee0a', '#39ff14', '#00f0ff', '#84cc16', '#e2e8f0'].includes(p.color);
         const card = document.createElement('div');
         card.className = 'flex items-center justify-between p-3 bg-[#09090e] border border-zinc-800';
         card.innerHTML = `
@@ -2875,16 +3492,22 @@
             <div class="truncate">
               <div class="text-sm font-bold uppercase text-white truncate">${escapeHtml(p.name)}</div>
               <div class="font-mono-hud text-[10px] text-zinc-500">
-                ${p.isHost ? 'HOST' : (p.isBot ? 'BOT IA' : 'OPERADOR')}
-                ${p.id === Net.myPlayerId ? ' // VOCÊ' : ''}
+                ${p.isHost ? 'HOST' : (p.isBot ? 'BOT IA' : 'JOGADOR')}
+                ${p.id === Net.myPlayerId ? ' • VOCÊ' : ''}
               </div>
             </div>
           </div>
-          ${canRemove ? `<button type="button" data-remove-id="${p.id}" class="p-1.5 hover:bg-[#ff1e3c]/20 text-zinc-500 hover:text-[#ff1e3c] transition" title="Remover"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+          <div class="flex items-center gap-1 shrink-0">
+            ${canTransfer ? `<button type="button" data-transfer-id="${p.id}" class="p-1.5 hover:bg-[#fcee0a]/20 text-zinc-500 hover:text-[#fcee0a] transition" title="Passar Host para este jogador"><i data-lucide="crown" class="w-4 h-4"></i></button>` : ''}
+            ${canRemove ? `<button type="button" data-remove-id="${p.id}" class="p-1.5 hover:bg-[#ff1e3c]/20 text-zinc-500 hover:text-[#ff1e3c] transition" title="Expulsar da sala"><i data-lucide="user-x" class="w-4 h-4"></i></button>` : ''}
+          </div>
         `;
         list.appendChild(card);
       });
 
+      list.querySelectorAll('[data-transfer-id]').forEach(btn => {
+        btn.addEventListener('click', () => sendActionToHost('transfer_host', { targetId: btn.getAttribute('data-transfer-id') }));
+      });
       list.querySelectorAll('[data-remove-id]').forEach(btn => {
         btn.addEventListener('click', () => removeLobbyPlayer(btn.getAttribute('data-remove-id')));
       });
@@ -2902,7 +3525,11 @@
         const isMed = idx === state.mediatorIdx;
         const isTurn = state.phase === 'playing' && idx === state.turnIdx;
         const pct = Math.min(100, Math.round((p.pos / state.boardSize) * 100));
-        const darkText = (p.color === '#fcee0a' || p.color === '#39ff14' || p.color === '#00f0ff');
+        const darkText = ['#fcee0a', '#39ff14', '#00f0ff', '#84cc16', '#e2e8f0'].includes(p.color);
+        const isMe = (p.id === Net.myPlayerId);
+        const canHostKick = (state.mode !== 'online' || Net.isHost) && !isMe && state.players.length > 2;
+        const canVoteKick = state.mode === 'online' && !Net.isHost && !isMe && !state.kickVote && state.players.length > 2;
+        const canTransfer = state.mode === 'online' && Net.isHost && !isMe && !p.isBot && p.connected !== false;
 
         const el = document.createElement('div');
         el.className = `p-3 border transition ${
@@ -2916,21 +3543,36 @@
               <span class="w-6 h-6 flex items-center justify-center font-mono-hud text-[10px] font-extrabold shrink-0" style="background:${p.color}; color:${darkText ? '#050507' : '#ffffff'}">
                 ${p.name.slice(0, 2).toUpperCase()}
               </span>
-              <span class="text-xs font-bold uppercase text-white truncate">${escapeHtml(p.name)}</span>
+              <span class="text-xs font-bold uppercase text-white truncate">${escapeHtml(p.name)}${p.isHost ? ' 👑' : ''}</span>
             </div>
             <span class="text-xs font-mono-hud font-extrabold text-[#fcee0a] shrink-0">${p.pos}/${state.boardSize}</span>
           </div>
           <div class="w-full h-1.5 bg-zinc-900 overflow-hidden mb-1.5">
             <div class="h-full transition-all duration-500" style="width:${pct}%; background:${p.color}"></div>
           </div>
-          <div class="flex items-center justify-between font-mono-hud text-[10px] font-bold">
-            <span class="${isMed ? 'text-[#fcee0a]' : (isTurn ? 'text-[#ff1e3c]' : 'text-zinc-500')}">
+          <div class="flex items-center justify-between gap-1 font-mono-hud text-[10px] font-bold">
+            <span class="${isMed ? 'text-[#fcee0a]' : (isTurn ? 'text-[#ff1e3c]' : 'text-zinc-500')} truncate">
               ${isMed ? '[MEDIADOR]' : (isTurn ? '▶ NA MIRA' : (p.isBot ? 'BOT IA' : 'INVESTIGADOR'))}
+              ${!p.connected ? ' • OFFLINE' : ''}
             </span>
-            ${!p.connected ? '<span class="text-[#ff1e3c]">OFFLINE</span>' : ''}
+            <div class="flex items-center gap-1 shrink-0">
+              ${canTransfer ? `<button type="button" data-game-transfer="${p.id}" class="p-0.5 text-zinc-500 hover:text-[#fcee0a] transition" title="Passar Host"><i data-lucide="crown" class="w-3.5 h-3.5"></i></button>` : ''}
+              ${canHostKick ? `<button type="button" data-game-kick="${p.id}" class="p-0.5 text-zinc-500 hover:text-[#ff1e3c] transition" title="Expulsar jogador"><i data-lucide="user-x" class="w-3.5 h-3.5"></i></button>` : ''}
+              ${canVoteKick ? `<button type="button" data-game-votekick="${p.id}" class="p-0.5 text-zinc-500 hover:text-[#ff6b00] transition" title="Abrir votação para expulsar"><i data-lucide="user-x" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
           </div>
         `;
         strip.appendChild(el);
+      });
+
+      strip.querySelectorAll('[data-game-transfer]').forEach(btn => {
+        btn.addEventListener('click', () => sendActionToHost('transfer_host', { targetId: btn.getAttribute('data-game-transfer') }));
+      });
+      strip.querySelectorAll('[data-game-kick]').forEach(btn => {
+        btn.addEventListener('click', () => sendActionToHost('kick_player', { targetId: btn.getAttribute('data-game-kick') }));
+      });
+      strip.querySelectorAll('[data-game-votekick]').forEach(btn => {
+        btn.addEventListener('click', () => sendActionToHost('start_kick_vote', { targetId: btn.getAttribute('data-game-votekick') }));
       });
 
       document.getElementById('hudRoundNum').textContent = String(state.roundNum).padStart(2, '0');
@@ -3081,6 +3723,41 @@
         skipBox.classList.add('hidden');
       }
 
+      // Kick Vote UI
+      const kickBox = document.getElementById('kickVoteBox');
+      if (state.kickVote && state.phase !== 'lobby') {
+        kickBox.classList.remove('hidden');
+        const kv = state.kickVote;
+        const vals = Object.values(kv.votes || {});
+        const yesCount = vals.filter(v => v === 'yes').length;
+        const noCount = vals.filter(v => v === 'no').length;
+        document.getElementById('kickVoteCounter').textContent = `SIM ${yesCount}/${kv.required} • NÃO ${noCount}`;
+        document.getElementById('kickVoteSubtitle').textContent = `${kv.startedByName} propôs expulsar ${kv.targetName} da sala.`;
+        document.getElementById('kickVoteRoster').innerHTML = state.players.filter(p => p.id !== kv.targetId).map(p => {
+          const v = kv.votes[p.id];
+          const cls = v === 'yes' ? 'bg-[#ff1e3c]/25 border-[#ff1e3c] text-[#ff1e3c]' : (v === 'no' ? 'bg-zinc-800 border-zinc-600 text-zinc-300' : 'bg-[#0a0a0f] border-zinc-800 text-zinc-500');
+          return `<span class="font-mono-hud text-[10px] font-bold px-2 py-0.5 border ${cls}">${escapeHtml(p.name)}: ${v === 'yes' ? 'SIM' : (v === 'no' ? 'NÃO' : '...')}</span>`;
+        }).join('');
+        const isTarget = (Net.myPlayerId === kv.targetId);
+        const myVote = kv.votes[Net.myPlayerId];
+        const kActions = document.getElementById('kickVoteActions');
+        const kStatus = document.getElementById('kickVoteStatusMsg');
+        if (isTarget) {
+          kActions.classList.add('hidden');
+          kStatus.classList.remove('hidden');
+          kStatus.textContent = 'Votação sobre você em andamento...';
+        } else if (myVote) {
+          kActions.classList.add('hidden');
+          kStatus.classList.remove('hidden');
+          kStatus.textContent = myVote === 'yes' ? 'Você votou SIM (expulsar). Aguardando demais jogadores...' : 'Você votou NÃO (manter). Aguardando demais jogadores...';
+        } else {
+          kActions.classList.remove('hidden');
+          kStatus.classList.add('hidden');
+        }
+      } else {
+        kickBox.classList.add('hidden');
+      }
+
       const amIMediator = (
         state.mode === 'local' ||
         (mediator && mediator.id === Net.myPlayerId)
@@ -3091,8 +3768,35 @@
         document.getElementById('btnToggleSecret').textContent = secretHiddenLocal ? 'Mostrar' : 'Ocultar';
         document.getElementById('secretAnswerText').textContent = secretHiddenLocal ? '████████████' : card.answer;
         document.getElementById('secretAliasesText').textContent = secretHiddenLocal
-          ? '// MODO PRIVACIDADE ATIVO'
-          : (card.aliases && card.aliases.length ? 'SINÔNIMOS: ' + card.aliases.slice(0, 3).join(', ') : '// VALIDE OS PALPITES DOS INVESTIGADORES');
+          ? 'MODO PRIVACIDADE ATIVO'
+          : (card.aliases && card.aliases.length ? 'SINÔNIMOS: ' + card.aliases.slice(0, 3).join(', ') : 'VALIDE OS PALPITES DOS INVESTIGADORES');
+
+        const allCluesWrap = document.getElementById('mediatorAllCluesWrap');
+        const allCluesList = document.getElementById('mediatorAllCluesList');
+        const toggleCluesBtn = document.getElementById('btnToggleMediatorClues');
+        if (secretHiddenLocal || !Array.isArray(card.clues) || card.clues.length === 0) {
+          allCluesWrap.classList.add('hidden');
+        } else {
+          allCluesWrap.classList.remove('hidden');
+          toggleCluesBtn.textContent = mediatorCluesExpanded ? 'Recolher' : 'Ver 20 Dicas';
+          allCluesList.classList.toggle('hidden', !mediatorCluesExpanded);
+          if (mediatorCluesExpanded) {
+            const openedNums = new Set(state.revealedClues.map(c => c.num));
+            allCluesList.innerHTML = card.clues.map((raw, i) => {
+              const num = i + 1;
+              const isOpen = openedNums.has(num);
+              return `
+                <div class="flex items-start gap-2 px-2 py-1.5 border text-[11px] leading-snug ${
+                  isOpen ? 'bg-[#0e1a12] border-[#39ff14]/40 text-zinc-400' : 'bg-[#0d0d14] border-zinc-800 text-zinc-200'
+                }">
+                  <span class="font-mono-hud font-extrabold shrink-0 ${isOpen ? 'text-[#39ff14]' : 'text-[#00f0ff]'}">${String(num).padStart(2, '0')}</span>
+                  <span class="flex-1">${escapeHtml(raw)}</span>
+                  ${isOpen ? '<span class="font-mono-hud text-[9px] font-bold text-[#39ff14] shrink-0">ABERTA</span>' : ''}
+                </div>
+              `;
+            }).join('');
+          }
+        }
       } else {
         secretBox.classList.add('hidden');
       }
@@ -3185,6 +3889,64 @@
         document.getElementById('roundOverDetails').innerHTML = rs.winnerName
           ? `Com <strong>${rs.cluesUsed}</strong> pistas: <strong>${escapeHtml(rs.winnerName)}</strong> avançou <span class="text-[#39ff14] font-bold">+${rs.winnerGain}</span> casas • <strong>${escapeHtml(rs.mediatorName)}</strong> (Mediador) <span class="text-[#ff1e3c] font-bold">+${rs.mediatorGain}</span> casas.`
           : `Ninguém acertou. <strong>${escapeHtml(rs.mediatorName)}</strong> recebeu <span class="text-[#fcee0a] font-bold">+${rs.mediatorGain}</span> casas de bônus.`;
+
+        // Annul Correct Answer Vote UI
+        const btnAnnul = document.getElementById('btnStartAnnulVote');
+        const annulBox = document.getElementById('annulVoteBox');
+        const canAnnul = Boolean(rs.winnerId && state.roundSnapshot);
+        btnAnnul.classList.toggle('hidden', !canAnnul || Boolean(state.annulVote));
+        if (state.annulVote) {
+          annulBox.classList.remove('hidden');
+          const av = state.annulVote;
+          const vals = Object.values(av.votes || {});
+          const yesCount = vals.filter(v => v === 'yes').length;
+          const noCount = vals.filter(v => v === 'no').length;
+          document.getElementById('annulVoteCounter').textContent = `SIM ${yesCount}/${av.required} • NÃO ${noCount}`;
+          document.getElementById('annulVoteSubtitle').textContent = `${av.startedByName} pediu para anular o acerto e continuar a rodada.`;
+          document.getElementById('annulVoteRoster').innerHTML = state.players.map(p => {
+            const v = av.votes[p.id];
+            const cls = v === 'yes' ? 'bg-[#ff6b00]/25 border-[#ff6b00] text-[#ff6b00]' : (v === 'no' ? 'bg-zinc-800 border-zinc-600 text-zinc-300' : 'bg-[#0a0a0f] border-zinc-800 text-zinc-500');
+            return `<span class="font-mono-hud text-[10px] font-bold px-2 py-0.5 border ${cls}">${escapeHtml(p.name)}: ${v === 'yes' ? 'SIM' : (v === 'no' ? 'NÃO' : '...')}</span>`;
+          }).join('');
+          const aOnline = document.getElementById('annulVoteActions');
+          const aLocal = document.getElementById('annulVoteLocalActions');
+          const aStatus = document.getElementById('annulVoteStatusMsg');
+          if (state.mode === 'local') {
+            aOnline.classList.add('hidden');
+            aStatus.classList.add('hidden');
+            aLocal.classList.remove('hidden');
+            aLocal.innerHTML = state.players.filter(p => !av.votes[p.id]).map(p => `
+              <div class="flex items-center justify-between gap-2 bg-[#0b0b10] border border-zinc-800 px-2.5 py-1.5">
+                <span class="font-mono-hud text-[11px] font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" data-local-annul="${p.id}" data-choice="yes" class="px-2.5 py-1 bg-[#ff6b00] text-[#050507] font-mono-hud text-[10px] font-extrabold uppercase">Sim</button>
+                  <button type="button" data-local-annul="${p.id}" data-choice="no" class="px-2.5 py-1 bg-zinc-800 text-white border border-zinc-600 font-mono-hud text-[10px] font-bold uppercase">Não</button>
+                </div>
+              </div>
+            `).join('');
+            aLocal.querySelectorAll('[data-local-annul]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                sendActionToHost('cast_annul_vote', {
+                  voterId: btn.getAttribute('data-local-annul'),
+                  choice: btn.getAttribute('data-choice')
+                });
+              });
+            });
+          } else {
+            aLocal.classList.add('hidden');
+            const myVote = av.votes[Net.myPlayerId];
+            if (myVote) {
+              aOnline.classList.add('hidden');
+              aStatus.classList.remove('hidden');
+              aStatus.textContent = myVote === 'yes' ? 'Você votou SIM (anular). Aguardando demais jogadores...' : 'Você votou NÃO (manter). Aguardando demais jogadores...';
+            } else {
+              aOnline.classList.remove('hidden');
+              aStatus.classList.add('hidden');
+            }
+          }
+        } else {
+          annulBox.classList.add('hidden');
+        }
 
         updateAutoNextUI();
       }
@@ -3383,8 +4145,49 @@
 
       document.getElementById('btnLeaveGame').addEventListener('click', () => {
         Sound.click();
-        leaveToHome();
+        leaveToHome(true);
       });
+
+      document.getElementById('btnRejoinSession').addEventListener('click', () => {
+        const sess = loadActiveSession();
+        if (!sess) return;
+        Sound.click();
+        if (sess.name) {
+          document.getElementById('inputMyName').value = sess.name;
+          myProfile.name = sess.name;
+        }
+        joinOnlineRoom(sess.roomCode, { rejoinPlayerId: sess.playerId, hostEpoch: sess.hostEpoch || 0 });
+      });
+
+      document.getElementById('btnDismissRejoin').addEventListener('click', () => {
+        clearActiveSession();
+        renderRejoinBanner();
+      });
+
+      document.getElementById('btnToggleMediatorClues').addEventListener('click', () => {
+        mediatorCluesExpanded = !mediatorCluesExpanded;
+        Sound.click();
+        renderGame();
+      });
+
+      document.getElementById('btnStartAnnulVote').addEventListener('click', () => {
+        sendActionToHost('start_annul_vote');
+      });
+      document.getElementById('btnVoteAnnulYes').addEventListener('click', () => {
+        sendActionToHost('cast_annul_vote', { choice: 'yes' });
+      });
+      document.getElementById('btnVoteAnnulNo').addEventListener('click', () => {
+        sendActionToHost('cast_annul_vote', { choice: 'no' });
+      });
+
+      document.getElementById('btnVoteKickYes').addEventListener('click', () => {
+        sendActionToHost('cast_kick_vote', { choice: 'yes' });
+      });
+      document.getElementById('btnVoteKickNo').addEventListener('click', () => {
+        sendActionToHost('cast_kick_vote', { choice: 'no' });
+      });
+
+      renderRejoinBanner();
 
       document.getElementById('btnCopyRoomHeader').addEventListener('click', () => {
         if (state.roomCode) copyText(state.roomCode, `Código ${state.roomCode} copiado!`);
